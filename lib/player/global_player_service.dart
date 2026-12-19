@@ -6,6 +6,7 @@ import 'core/playback_proxy_policy.dart';
 import 'core/owned_input_opener.dart';
 import '../services/settings/settings.dart';
 import '../services/player_settings/player_settings_controller.dart';
+import '../services/player_settings/player_settings_model.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:media_core/media_core.dart';
 import 'package:media_core_native/media_core_native.dart';
@@ -38,13 +39,25 @@ final class MediaKitHostConfig {
   /// `mediacodec`; Windows + RTX VSR → `d3d11va`; expert output → the
   /// user pick normalised for this platform; otherwise `auto-safe`
   /// when hardware decoding is on, `no` when off.
+  /// Whether Android should use the zero-copy `mediacodec_embed` surface path.
+  ///
+  /// Enabled when the user explicitly turns on compat mode, or automatically on
+  /// low-end Android devices (such as 32-bit Amlogic TV boxes) when hardware
+  /// decoding is enabled and expert custom output is off.
+  static bool _shouldUseAndroidCompatSurface(PlayerSettingsModel settings, TargetPlatform platform) {
+    if (platform != TargetPlatform.android) return false;
+    if (settings.playerCompatMode) return true;
+    if (settings.customPlayerOutput || !settings.enableCodec) return false;
+    return GlobalPlayerService.instance.deviceProfile.isLowEnd;
+  }
+
   static String resolvePreferredHardwareDecoder() {
     final settings = SettingsService.to.playerState;
     final platform = defaultTargetPlatform;
 
     if (platform == TargetPlatform.macOS) return 'no';
 
-    if (platform == TargetPlatform.android && settings.playerCompatMode) return 'mediacodec';
+    if (_shouldUseAndroidCompatSurface(settings, platform)) return 'mediacodec';
 
     if (platform == TargetPlatform.windows && settings.enableRtxVsr) return 'd3d11va';
 
@@ -62,8 +75,9 @@ final class MediaKitHostConfig {
     final platform = defaultTargetPlatform;
     final isMacOS = platform == TargetPlatform.macOS;
 
-    // Compat mode pins the legacy mediacodec_embed surface path.
-    if (platform == TargetPlatform.android && settings.playerCompatMode) {
+    // Compat mode (and low-end Android TV default) pins the zero-copy
+    // mediacodec_embed surface path.
+    if (_shouldUseAndroidCompatSurface(settings, platform)) {
       return const mkv.VideoControllerConfiguration(
         vo: 'mediacodec_embed',
         hwdec: 'mediacodec',

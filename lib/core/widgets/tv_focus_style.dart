@@ -49,16 +49,10 @@ class TvFocusStyle {
   }) {
     return <DpadEffect>[
       DpadScaleEffect(scale: scale, pressedScale: 0.97, duration: duration, curve: curve),
-      if (ring) DpadBorderEffect(color: theme.focusColor, width: 2.sp, borderRadius: radius, duration: duration),
-      if (glow)
-        DpadGlowEffect(
-          // Same halo the room cards use (opacity .75, 18sp blur): the
-          // highlight visibly *lights up* around the item. Light palettes
-          // keep no blur — a halo on white reads as a grey smear.
+      if (ring || glow)
+        DpadBorderEffect(
           color: theme.focusColor,
-          opacity: theme.isLight ? 1.0 : 0.75,
-          blurRadius: theme.isLight ? 0 : 18,
-          spreadRadius: theme.isLight ? 2 : 1.5,
+          width: (ring ? 2.5 : 2.0).sp,
           borderRadius: radius,
           duration: duration,
         ),

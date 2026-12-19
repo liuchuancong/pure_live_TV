@@ -34,7 +34,11 @@ final class LivePlayerFacade {
   /// Creates the facade.
   LivePlayerFacade(PlayerKernel kernel, {required PlayerEngine defaultEngine, this._onPreferredEngineChanged})
     : preferredEngine = defaultEngine {
-    _controller = LivePlaybackController(kernel, onEngineFallbackSources: _refreshEngineFallbackSources);
+    _controller = LivePlaybackController(
+      kernel,
+      watchdogs: LiveWatchdogs(sourceReadyTimeout: const Duration(seconds: 6)),
+      onEngineFallbackSources: _refreshEngineFallbackSources,
+    );
 
     // The app lifecycle is the source of truth the handle's lifecycle
     // state machine was always meant to consume: backgrounding auto-pauses

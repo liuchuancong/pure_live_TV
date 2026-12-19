@@ -1,6 +1,5 @@
 import 'package:dpad/dpad.dart';
 import 'package:pure_live/modules/vod/index.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:pure_live/exports/package_export.dart';
 import 'package:pure_live/app/router/app/app_router.dart';
 import 'package:pure_live/modules/live/hot/hot_page.dart';
@@ -445,18 +444,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   // home stack here, and the music/video sections run their
                   // own keep-alive cache inside their section views.
                   child: !isLiveMode
-                      ? Container(
-                          key: ValueKey('mode_${appMode.name}'),
-                          child: _buildModePane(appMode)
-                              .animate()
-                              .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
-                              .scale(
-                                begin: const Offset(0.95, 0.95),
-                                end: const Offset(1.0, 1.0),
-                                duration: 250.ms,
-                                curve: Curves.easeOutCubic,
-                              ),
-                        )
+                      ? KeyedSubtree(key: ValueKey('mode_${appMode.name}'), child: _buildModePane(appMode))
                       : effectiveKeepAlive
                       ? Stack(
                           children: [
@@ -469,45 +457,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                                   final isCurrent = currentMenuType == type;
                                   return TvLazyWrapper(
                                     isCurrent: isCurrent,
-                                    child: _buildPageContent(context, ref, type)
-                                        .animate(target: isCurrent ? 1.0 : 0.0)
-                                        .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
-                                        .scale(
-                                          begin: const Offset(0.95, 0.95),
-                                          end: const Offset(1.0, 1.0),
-                                          duration: 250.ms,
-                                          curve: Curves.easeOutCubic,
-                                        ),
+                                    child: _buildPageContent(context, ref, type),
                                   );
                                 }).toList(),
                               ),
                             ),
                             if (!isCurrentCacheable)
-                              Container(
+                              KeyedSubtree(
                                 key: ValueKey(currentIndex),
-                                child: _buildPageContent(context, ref, currentMenuType)
-                                    .animate()
-                                    .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
-                                    .scale(
-                                      begin: const Offset(0.95, 0.95),
-                                      end: const Offset(1.0, 1.0),
-                                      duration: 250.ms,
-                                      curve: Curves.easeOutCubic,
-                                    ),
+                                child: _buildPageContent(context, ref, currentMenuType),
                               ),
                           ],
                         )
-                      : Container(
+                      : KeyedSubtree(
                           key: ValueKey(currentIndex),
-                          child: _buildPageContent(context, ref, currentMenuType)
-                              .animate()
-                              .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
-                              .scale(
-                                begin: const Offset(0.95, 0.95),
-                                end: const Offset(1.0, 1.0),
-                                duration: 250.ms,
-                                curve: Curves.easeOutCubic,
-                              ),
+                          child: _buildPageContent(context, ref, currentMenuType),
                         ),
                 ),
               ),
@@ -543,7 +507,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           focusNode: focusNode,
           onTap: onTap,
         ),
-      ).animate().fadeIn(duration: 150.ms).slideX(begin: -0.05, end: 0, duration: 200.ms, curve: Curves.easeOutCubic);
+      );
     }
 
     return TvIconButton(
