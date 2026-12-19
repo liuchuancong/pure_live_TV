@@ -30,6 +30,12 @@ class AppInitializer {
     if (_isInitialized) return;
 
     WidgetsFlutterBinding.ensureInitialized();
+    // Bound Flutter's decoded image cache on Android TV boxes (especially
+    // 32-bit processes sharing virtual memory with libmpv/FFmpeg buffers).
+    if (Platform.isAndroid) {
+      PaintingBinding.instance.imageCache.maximumSize = 200;
+      PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;
+    }
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeRight, DeviceOrientation.landscapeLeft]);
 
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);

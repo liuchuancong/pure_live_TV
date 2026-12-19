@@ -19,21 +19,23 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   /// One entry's lookup may not hold the whole pass hostage.
   static const Duration _roomRefreshTimeout = Duration(seconds: 12);
 
+  late final PagingParam<LiveRoom> _pagingParam = PagingParam<LiveRoom>(
+    mode: PagingMode.localReactive,
+    pageSize: 12,
+    keepAlive: false,
+    fetchAll: () async {
+      return ref.read(historyPageProvider).rooms;
+    },
+    localRefresh: () async {},
+  );
+
   @override
   Widget build(BuildContext context) {
     final historyPageState = ref.watch(historyPageProvider);
     final currentRooms = historyPageState.rooms;
     ref.watch(themeSettingsControllerProvider);
 
-    final currentParam = PagingParam<LiveRoom>(
-      mode: PagingMode.localReactive,
-      pageSize: 12,
-      keepAlive: false,
-      fetchAll: () async {
-        return ref.read(historyPageProvider).rooms;
-      },
-      localRefresh: () async {},
-    );
+    final currentParam = _pagingParam;
 
     final availableSitesList = Sites().availableSites(containsAll: true);
     final List<TvTabItemData> siteTabs = availableSitesList.map(TvTabItemData.site).toList();

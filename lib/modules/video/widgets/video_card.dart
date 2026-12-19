@@ -84,6 +84,109 @@ class _VideoCardState extends ConsumerState<VideoCard> {
     // The visuals fold into a DpadCustomEffect: DpadFocusable takes effects
     // or a builder, never both (the assertion that filled every grid cell
     // with the error view).
+    final Widget coverSection = Expanded(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24.ts(context)),
+              color: tvTheme.cardColor,
+            ),
+            child: CachedNetworkImage(
+              imageUrl: archive.cover,
+              cacheManager: CustomImageCacheManager.instance,
+              fit: BoxFit.cover,
+              memCacheWidth: 440,
+              maxWidthDiskCache: 640,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+              placeholder: (context, url) => ColoredBox(color: tvTheme.cardColor),
+              errorWidget: (context, url, error) => Container(
+                color: tvTheme.cardColor,
+                child: AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: 64.ts(context),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 10.sp,
+            right: 10.sp,
+            bottom: 6.sp,
+            child: Row(
+              children: [
+                TvCoverChip(icon: Icons.play_arrow_rounded, label: _wan(archive.playCount)),
+                SizedBox(width: 6.ts(context)),
+                TvCoverChip(icon: Icons.comment_outlined, label: _wan(archive.barrageCount)),
+                const Spacer(),
+                if (_durationLabel.isNotEmpty) TvCoverChip(label: _durationLabel),
+              ],
+            ),
+          ),
+          if (badge.isNotEmpty)
+            Positioned(
+              left: 10.sp,
+              top: 10.sp,
+              child: TvCoverChip(label: badge),
+            ),
+          if (progress > 0)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                height: 4.ts(context),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress.clamp(0.0, 1.0),
+                      child: ColoredBox(color: accent),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (_actionsOpen)
+            ExcludeFocus(
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.82),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      tooltip: i18n('video_action_toview'),
+                      onPressed: _watchLater,
+                      icon: Icon(Icons.watch_later_outlined, size: 30.ts(context), color: Colors.white),
+                    ),
+                    IconButton(
+                      tooltip: i18n('video_action_up_page'),
+                      onPressed: archive.upMid > 0
+                          ? () => UgcUserSpaceRoute(archive.upMid, archive.upName).push(context)
+                          : null,
+                      icon: Icon(Icons.person_outline_rounded, size: 30.ts(context), color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
     final List<DpadEffect> effects = [
       DpadScaleEffect(
         scale: 1.01,
@@ -91,16 +194,7 @@ class _VideoCardState extends ConsumerState<VideoCard> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
       ),
-      // Light palette: the 18px glow is a grey smear on white; crisp ring.
-      tvTheme.isLight
-          ? DpadGlowEffect(color: tvTheme.focusColor, opacity: 1, spreadRadius: 2.ts(context), blurRadius: 0)
-          : DpadGlowEffect(
-              color: tvTheme.focusColor,
-              opacity: 0.75,
-              blurRadius: 18.ts(context),
-              spreadRadius: 1.5.ts(context),
-            ),
-      DpadCustomEffect((context, state, _) {
+      DpadCustomEffect((context, state, child) {
         final isFocused = state.focused;
         // Losing focus closes the action overlay, like newBV's onFocusChanged.
         if (_actionsOpen && !isFocused) {
@@ -118,137 +212,16 @@ class _VideoCardState extends ConsumerState<VideoCard> {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: borderRadius,
-            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.ts(context)),
+            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.5.ts(context)),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // TvRoomCard's compact rule: text boxes follow the app font
-              // setting, and so does the compact threshold — a cell drawn
-              // larger is effectively narrower.
               final double textScale = TvTextScale.factorOf(context);
               final bool compact = constraints.maxWidth < 190.ts(context);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // The cover takes the height the info block leaves (the room
-                  // card's rule: the artwork yields, the content does not).
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Container(
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24.ts(context)),
-                            color: tvTheme.cardColor,
-                          ),
-                          child: CachedNetworkImage(
-                            imageUrl: archive.cover,
-                            fit: BoxFit.cover,
-                            memCacheWidth: 640,
-                            placeholder: (context, url) => Container(
-                              color: tvTheme.cardColor,
-                              child: AppStatusView(type: AppStatusType.loading, title: "", subtitle: "", isMini: true),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              color: tvTheme.cardColor,
-                              child: AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true),
-                            ),
-                          ),
-                        ),
-                        // Bottom gradient, newBV's CardCover scrim.
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Container(
-                            height: 64.ts(context),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
-                              ),
-                            ),
-                          ),
-                        ),
-                        // On-cover meta stays hand-drawn and compact: the room
-                        // card's TvButton pills are sized for its cell, and at a
-                        // 160px video cell they swallow the cover (and overflow).
-                        Positioned(
-                          left: 10.sp,
-                          right: 10.sp,
-                          bottom: 6.sp,
-                          child: Row(
-                            children: [
-                              TvCoverChip(icon: Icons.play_arrow_rounded, label: _wan(archive.playCount)),
-                              SizedBox(width: 6.ts(context)),
-                              TvCoverChip(icon: Icons.comment_outlined, label: _wan(archive.barrageCount)),
-                              const Spacer(),
-                              if (_durationLabel.isNotEmpty) TvCoverChip(label: _durationLabel),
-                            ],
-                          ),
-                        ),
-                        // The region/rank chip anchors the top-left corner.
-                        if (badge.isNotEmpty)
-                          Positioned(
-                            left: 10.sp,
-                            top: 10.sp,
-                            child: TvCoverChip(label: badge),
-                          ),
-                        // Watched progress along the cover's bottom edge.
-                        if (progress > 0)
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: SizedBox(
-                              height: 4.ts(context),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
-                                  FractionallySizedBox(
-                                    alignment: Alignment.centerLeft,
-                                    widthFactor: progress.clamp(0.0, 1.0),
-                                    child: ColoredBox(color: accent),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        // Long-press action row, replacing the cover (newBV's
-                        // overlay). Excluded from focus: these are pointer-only
-                        // IconButtons, and letting the remote land on them both
-                        // made them unreachable (OK still fires the card) and
-                        // tripped the card's blur→close, killing focus mid-move.
-                        if (_actionsOpen)
-                          ExcludeFocus(
-                            child: ColoredBox(
-                              color: Colors.black.withValues(alpha: 0.82),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  IconButton(
-                                    tooltip: i18n('video_action_toview'),
-                                    onPressed: _watchLater,
-                                    icon: Icon(Icons.watch_later_outlined, size: 30.ts(context), color: Colors.white),
-                                  ),
-                                  IconButton(
-                                    tooltip: i18n('video_action_up_page'),
-                                    onPressed: archive.upMid > 0
-                                        ? () => UgcUserSpaceRoute(archive.upMid, archive.upName).push(context)
-                                        : null,
-                                    icon: Icon(Icons.person_outline_rounded, size: 30.ts(context), color: Colors.white),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // The info row, TvRoomCard's shape and sizes: the UP avatar
-                  // leads (the footprint stays fixed either way, so titles stay
-                  // aligned across a grid), the title marquee runs one step
-                  // smaller when compact, and the UP · date line follows the same
-                  // steps as the room card's nick line.
+                  child,
                   Padding(
                     padding: EdgeInsets.only(
                       left: 10.sp,
@@ -308,23 +281,23 @@ class _VideoCardState extends ConsumerState<VideoCard> {
       }),
     ];
 
-    return DpadFocusable(
-      effects: effects,
-      // TvRoomCard's long-press gate: opening the actions row on a hold must
-      // not also fire the hold's release as a tap.
-      onSelect: () {
-        if (tvDialogLockedNow) return;
-        if (_longPressGate.swallowSelect()) return;
-        widget.onTap.call();
-      },
-      onLongSelect: archive.aid > 0
-          ? () {
-              if (tvDialogLockedNow) return;
-              _longPressGate.markLongPress();
-              setState(() => _actionsOpen = true);
-            }
-          : null,
-      child: const SizedBox.shrink(),
+    return RepaintBoundary(
+      child: DpadFocusable(
+        effects: effects,
+        onSelect: () {
+          if (tvDialogLockedNow) return;
+          if (_longPressGate.swallowSelect()) return;
+          widget.onTap.call();
+        },
+        onLongSelect: archive.aid > 0
+            ? () {
+                if (tvDialogLockedNow) return;
+                _longPressGate.markLongPress();
+                setState(() => _actionsOpen = true);
+              }
+            : null,
+        child: coverSection,
+      ),
     );
   }
 }

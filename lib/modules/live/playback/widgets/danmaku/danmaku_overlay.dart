@@ -50,11 +50,13 @@ class _DanmakuOverlayState extends ConsumerState<DanmakuOverlay> {
       return const SizedBox.shrink();
     }
 
-    return IgnorePointer(
-      child: FlameBarrageWidget(
-        config: _buildConfig(settings),
-        emojiAtlas: EmojiAtlas.instance,
-        controller: session,
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: FlameBarrageWidget(
+          config: _buildConfig(settings),
+          emojiAtlas: EmojiAtlas.instance,
+          controller: session,
+        ),
       ),
     );
   }

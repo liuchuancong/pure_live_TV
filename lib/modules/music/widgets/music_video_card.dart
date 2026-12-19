@@ -66,6 +66,80 @@ class _MusicVideoCardState extends State<MusicVideoCard> {
     final tvTheme = context.tvTheme;
     final borderRadius = BorderRadius.circular(18.ts(context));
 
+    final label = badge.isNotEmpty ? badge : archive.tname;
+    final date = pubTime ?? archive.publishDate;
+    final Widget coverSection = Expanded(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(borderRadius: borderRadius, color: tvTheme.cardColor),
+            child: CachedNetworkImage(
+              imageUrl: archive.cover,
+              cacheManager: CustomImageCacheManager.instance,
+              fit: BoxFit.cover,
+              memCacheWidth: 440,
+              maxWidthDiskCache: 640,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+              placeholder: (context, url) => ColoredBox(color: tvTheme.cardColor),
+              errorWidget: (context, url, error) =>
+                  AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true),
+            ),
+          ),
+          if (label.isNotEmpty)
+            Positioned(
+              left: 12.sp,
+              top: 12.sp,
+              child: TvCoverChip(label: label),
+            ),
+          Positioned(
+            left: 12.sp,
+            bottom: 12.sp,
+            child: Wrap(
+              spacing: 8.ts(context),
+              runSpacing: 6.ts(context),
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TvCoverChip(
+                  icon: Icons.play_circle_outline_rounded,
+                  label: readableCount(archive.playCount.toString()),
+                ),
+                TvCoverChip(
+                  icon: Icons.speaker_notes_outlined,
+                  label: readableCount(archive.barrageCount.toString()),
+                ),
+              ],
+            ),
+          ),
+          if (showDuration && archive.duration > 0)
+            Positioned(
+              right: 12.sp,
+              bottom: 12.sp,
+              child: TvCoverChip(label: MusicVideoCard.formatDuration(archive.duration)),
+            ),
+          if (progress > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: LinearProgressIndicator(
+                value: progress.clamp(0.0, 1.0),
+                minHeight: 4.ts(context),
+                backgroundColor: Colors.white24,
+                valueColor: AlwaysStoppedAnimation(tvTheme.focusColor),
+              ),
+            ),
+        ],
+      ),
+    );
+    final Widget cachedAvatar = TvCommonAvatar(
+      avatarUrl: archive.upFace,
+      fallbackName: archive.upName,
+      radius: 20.ts(context),
+    );
+
     final List<DpadEffect> effects = [
       DpadScaleEffect(
         scale: 1.01,
@@ -73,20 +147,10 @@ class _MusicVideoCardState extends State<MusicVideoCard> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
       ),
-      tvTheme.isLight
-          ? DpadGlowEffect(color: tvTheme.focusColor, opacity: 1, spreadRadius: 2.ts(context), blurRadius: 0)
-          : DpadGlowEffect(
-              color: tvTheme.focusColor,
-              opacity: 0.75,
-              blurRadius: 18.ts(context),
-              spreadRadius: 1.5.ts(context),
-            ),
-      DpadCustomEffect((ctx, state, _) {
+      DpadCustomEffect((ctx, state, child) {
         final isFocused = state.focused;
         final titleColor = isFocused ? tvTheme.onFocusedCard : tvTheme.primaryTextColor;
         final secondaryColor = isFocused ? tvTheme.onFocusedCardSecondary : tvTheme.secondaryTextColor;
-        final label = badge.isNotEmpty ? badge : archive.tname;
-        final date = pubTime ?? archive.publishDate;
 
         return AnimatedContainer(
           duration: TvFocusStyle.focusDuration(isFocused),
@@ -94,91 +158,17 @@ class _MusicVideoCardState extends State<MusicVideoCard> {
           decoration: BoxDecoration(
             color: isFocused ? tvTheme.focusedCardColor : tvTheme.backgroundColor,
             borderRadius: borderRadius,
-            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.ts(context)),
+            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.5.ts(context)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(borderRadius: borderRadius, color: tvTheme.cardColor),
-                      child: CachedNetworkImage(
-                        imageUrl: archive.cover,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 640,
-                        placeholder: (context, url) => Container(
-                          color: tvTheme.cardColor,
-                          child: AppStatusView(type: AppStatusType.loading, title: "", subtitle: "", isMini: true),
-                        ),
-                        errorWidget: (context, url, error) =>
-                            AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true),
-                      ),
-                    ),
-                    // The corner badges speak TvRoomCard's compact chip
-                    // language: the type anchors the top-left, the counts sit
-                    // bottom-left and the duration bottom-right. The chips are
-                    // near-opaque, so no scrim under them — the old gradient
-                    // just greyed the artwork. Fixed-size text like the room
-                    // card's: cover meta is an overlay, exempt from the
-                    // font-scale resolver.
-                    if (label.isNotEmpty)
-                      Positioned(
-                        left: 12.sp,
-                        top: 12.sp,
-                        child: TvCoverChip(label: label),
-                      ),
-                    Positioned(
-                      left: 12.sp,
-                      bottom: 12.sp,
-                      child: Wrap(
-                        spacing: 8.ts(context),
-                        runSpacing: 6.ts(context),
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          TvCoverChip(
-                            icon: Icons.play_circle_outline_rounded,
-                            label: readableCount(archive.playCount.toString()),
-                          ),
-                          TvCoverChip(
-                            icon: Icons.speaker_notes_outlined,
-                            label: readableCount(archive.barrageCount.toString()),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (showDuration && archive.duration > 0)
-                      Positioned(
-                        right: 12.sp,
-                        bottom: 12.sp,
-                        child: TvCoverChip(label: MusicVideoCard.formatDuration(archive.duration)),
-                      ),
-                    if (progress > 0)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: LinearProgressIndicator(
-                          value: progress.clamp(0.0, 1.0),
-                          minHeight: 4.ts(context),
-                          backgroundColor: Colors.white24,
-                          valueColor: AlwaysStoppedAnimation(tvTheme.focusColor),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // Caption: TvRoomCard's info row — the UP avatar leads a fixed
-              // slot, the title marquees while focused, and the UP name (with
-              // the publish date, when known) sits beneath.
+              child,
               Padding(
                 padding: EdgeInsets.fromLTRB(10.ts(context), 8.ts(context), 12.ts(context), 8.ts(context)),
                 child: Row(
                   children: [
-                    TvCommonAvatar(avatarUrl: archive.upFace, fallbackName: archive.upName, radius: 20.ts(context)),
+                    cachedAvatar,
                     SizedBox(width: 10.ts(context)),
                     Expanded(
                       child: Column(
@@ -209,22 +199,24 @@ class _MusicVideoCardState extends State<MusicVideoCard> {
       }),
     ];
 
-    return DpadFocusable(
-      autofocus: false,
-      effects: effects,
-      onSelect: () {
-        if (tvDialogLockedNow) return;
-        if (_longPressGate.swallowSelect()) return;
-        widget.onTap?.call();
-      },
-      onLongSelect: widget.onLongPress == null
-          ? null
-          : () {
-              if (tvDialogLockedNow) return;
-              _longPressGate.markLongPress();
-              widget.onLongPress!.call();
-            },
-      child: const SizedBox(),
+    return RepaintBoundary(
+      child: DpadFocusable(
+        autofocus: false,
+        effects: effects,
+        onSelect: () {
+          if (tvDialogLockedNow) return;
+          if (_longPressGate.swallowSelect()) return;
+          widget.onTap?.call();
+        },
+        onLongSelect: widget.onLongPress == null
+            ? null
+            : () {
+                if (tvDialogLockedNow) return;
+                _longPressGate.markLongPress();
+                widget.onLongPress!.call();
+              },
+        child: coverSection,
+      ),
     );
   }
 }

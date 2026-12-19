@@ -153,56 +153,61 @@ class _LoadingStyleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tvTheme = context.tvTheme;
 
-    return DpadFocusable(
-      onSelect: onTap,
-      builder: (context, state, child) {
-        final bool focused = state.focused;
-        final Color accent = tvTheme.focusColor;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: focused ? accent.withValues(alpha: 0.22) : Colors.transparent,
-            border: Border.all(
-              color: focused || active ? accent : tvTheme.secondaryTextColor.withValues(alpha: 0.25),
-              width: focused || active ? 2.ts(context) : 1.ts(context),
-            ),
-          ),
-          padding: EdgeInsets.symmetric(horizontal: 6.ts(context), vertical: 8.ts(context)),
-          child: Stack(
-            children: [
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: TvLoadingStylePreview(style: styleKey, color: color, size: 44.ts(context), theme: tvTheme),
-                    ),
-                  ),
-                  SizedBox(height: 6.ts(context)),
-                  Text(
-                    name,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.t14.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: focused || active ? accent : tvTheme.secondaryTextColor,
-                    ),
-                  ),
-                ],
+    return RepaintBoundary(
+      child: DpadFocusable(
+        onSelect: onTap,
+        builder: (context, state, child) {
+          final bool focused = state.focused;
+          final Color accent = tvTheme.focusColor;
+          return AnimatedContainer(
+            duration: TvFocusStyle.focusDuration(focused),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: focused ? accent.withValues(alpha: 0.22) : Colors.transparent,
+              border: Border.all(
+                color: focused || active ? accent : tvTheme.secondaryTextColor.withValues(alpha: 0.25),
+                width: focused || active ? 2.ts(context) : 1.ts(context),
               ),
-              if (active)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: Icon(Icons.check_circle_rounded, size: 18.ts(context), color: accent),
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 6.ts(context), vertical: 8.ts(context)),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: TickerMode(
+                          enabled: focused || active,
+                          child: TvLoadingStylePreview(style: styleKey, color: color, size: 44.ts(context), theme: tvTheme),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 6.ts(context)),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.t14.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: focused || active ? accent : tvTheme.secondaryTextColor,
+                      ),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-        );
-      },
-      child: const SizedBox.shrink(),
+                if (active)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Icon(Icons.check_circle_rounded, size: 18.ts(context), color: accent),
+                  ),
+              ],
+            ),
+          );
+        },
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

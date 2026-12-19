@@ -139,14 +139,20 @@ class _ImageBackground extends StatelessWidget {
           decoration: BoxDecoration(gradient: LinearGradient(colors: config.gradientColors)),
         ),
         if (needsBackdrop)
-          ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32, tileMode: TileMode.clamp),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                image: DecorationImage(image: image, fit: BoxFit.cover),
-              ),
-            ),
-          ),
+          config.blurSigma > 0
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    image: DecorationImage(image: image, fit: BoxFit.cover),
+                  ),
+                )
+              : ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32, tileMode: TileMode.clamp),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(image: image, fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
         if (image != null)
           DecoratedBox(
             decoration: BoxDecoration(
@@ -169,21 +175,26 @@ class _ImageBackground extends StatelessWidget {
   /// whose URL would return a different image next time, otherwise the stored
   /// stable URL through [CachedNetworkImageProvider] with the on-disk cache.
   ImageProvider? _resolveImage() {
+    ImageProvider? provider;
     if (config.source == BackgroundSource.networkImage) {
       final base64 = config.currentBoxImageBase64;
       if (base64.isNotEmpty) {
-        return SettingsService.to.bg.cachedBackgroundImage;
+        provider = SettingsService.to.bg.cachedBackgroundImage;
+      } else {
+        final url = config.networkImageUrl;
+        if (url != null && url.isNotEmpty) {
+          provider = CachedNetworkImageProvider(
+            url,
+            cacheManager: CustomImageCacheManager.instance,
+            maxWidth: 1280,
+          );
+        }
       }
-      final url = config.networkImageUrl;
-      if (url != null && url.isNotEmpty) {
-        return CachedNetworkImageProvider(
-          url,
-          cacheManager: CustomImageCacheManager.instance,
-        );
-      }
-      return null;
+    } else {
+      provider = SettingsService.to.bg.cachedBackgroundImage;
     }
-    return SettingsService.to.bg.cachedBackgroundImage;
+    if (provider == null) return null;
+    return ResizeImage.resizeIfNeeded(1280, null, provider);
   }
 }
 

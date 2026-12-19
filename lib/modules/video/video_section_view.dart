@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pure_live/core/widgets/tv_lazy_wrapper.dart';
 import 'package:pure_live/modules/vod/api/bilibili_pgc_api.dart';
 import 'package:pure_live/modules/vod/controllers/video_player_controller.dart';
 import 'package:pure_live/modules/video/pages/discover/video_pgc_page.dart';
@@ -68,7 +69,10 @@ class _VideoSectionViewState extends ConsumerState<VideoSectionView> {
     return SizedBox.expand(
       child: IndexedStack(
         index: widget.section.index,
-        children: [for (final s in VideoSection.values) _childFor(s)],
+        children: [
+          for (final s in VideoSection.values)
+            TvLazyWrapper(isCurrent: s == widget.section, child: _childFor(s)),
+        ],
       ),
     );
   }

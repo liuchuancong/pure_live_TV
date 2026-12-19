@@ -68,21 +68,10 @@ class _TvSettingsRowState extends State<TvSettingsRow> {
           scale: pressed ? 0.98 : 1.0,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16.ts(context), vertical: 14.ts(context)),
-            // Accent glow on dark palettes, crisp ring on light ones — same
-            // focus look as TvRoomCard.
             decoration: BoxDecoration(
               color: focused ? tvTheme.focusedCardColor : Colors.transparent,
               borderRadius: borderRadius,
-              border: Border.all(color: focused ? accent : Colors.transparent, width: 2.sp),
-              boxShadow: focused
-                  ? [
-                      BoxShadow(
-                        color: accent.withValues(alpha: tvTheme.isLight ? 1 : 0.75),
-                        blurRadius: tvTheme.isLight ? 0 : 18.sp,
-                        spreadRadius: tvTheme.isLight ? 2.sp : 1.5.sp,
-                      ),
-                    ]
-                  : const <BoxShadow>[],
+              border: Border.all(color: focused ? accent : Colors.transparent, width: 2.5.sp),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -146,13 +135,15 @@ class _TvSettingsRowState extends State<TvSettingsRow> {
       }),
     ];
 
-    return DpadFocusable(
-      autofocus: widget.autofocus,
-      focusNode: _focusNode,
-      effects: effects,
-      onSelect: widget.onSelect,
-      onDirection: widget.onDirection,
-      child: const SizedBox.shrink(),
+    return RepaintBoundary(
+      child: DpadFocusable(
+        autofocus: widget.autofocus,
+        focusNode: _focusNode,
+        effects: effects,
+        onSelect: widget.onSelect,
+        onDirection: widget.onDirection,
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

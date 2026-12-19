@@ -71,9 +71,9 @@ class TvIconButton extends StatelessWidget {
     //
     // This keeps the original square-button visual language without
     // hard-coding a box width/height for every size.
-    final contentWidth = captioned ? iconSize + spacing + _labelWidth(labelStyle) : iconSize;
-
-    final contentHeight = captioned ? iconSize + spacing + _labelHeight(labelStyle) : iconSize;
+    final Size labelSize = captioned ? _measureLabel(labelStyle) : Size.zero;
+    final contentWidth = captioned ? iconSize + spacing + labelSize.width : iconSize;
+    final contentHeight = captioned ? iconSize + spacing + labelSize.height : iconSize;
 
     final squareSize = math.max(contentWidth + padding.horizontal, contentHeight + padding.vertical);
 
@@ -175,29 +175,18 @@ class TvIconButton extends StatelessWidget {
     );
   }
 
-  /// Estimates the single-line caption width used to calculate the square.
-  ///
-  /// The actual Text widget remains responsible for ellipsizing if the parent
-  /// imposes tighter constraints.
-  double _labelWidth(TextStyle style) {
+  /// Measures the single-line caption once and disposes the native Skia
+  /// paragraph immediately.
+  Size _measureLabel(TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(text: label, style: style),
       maxLines: 1,
       textDirection: TextDirection.ltr,
     )..layout();
 
-    return painter.width;
-  }
-
-  /// Estimates the caption height used to calculate the square.
-  double _labelHeight(TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: label, style: style),
-      maxLines: 1,
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    return painter.height;
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 
   /// Tile and glyph sizing is content-driven.

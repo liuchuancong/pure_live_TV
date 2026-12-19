@@ -14,26 +14,43 @@ class TvMarqueeText extends StatefulWidget {
 }
 
 class _TvMarqueerTextState extends State<TvMarqueeText> {
+  bool _overflows(BuildContext context, double maxWidth) {
+    if (!maxWidth.isFinite || maxWidth <= 0) return false;
+    final painter = TextPainter(
+      text: TextSpan(text: widget.text, style: widget.style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final exceeds = painter.width > maxWidth + 1.0;
+    painter.dispose();
+    return exceeds;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // No fixed line box: the height of one line is whatever the font needs at
-    // the scale it is drawn at. `style.fontSize * 1.3` was a design-pixel box
-    // while the inherited scaler multiplies the font, so it was already short of
-    // a line by the font's own leading, and clipped the title outright once the
-    // app font was enlarged. The focused marquee and the plain label lay out the
-    // same single line, so the card's height does not change when focus moves.
-    if (widget.isFocused) {
-      return MarqueeList(
-        scrollDirection: Axis.horizontal,
-        scrollDuration: const Duration(seconds: 2),
-        // Trailing spacer: one gap per loop, so the end of the text and its next
-        // repetition do not butt together. It follows the text it separates.
-        children: [
-          Text(widget.text, style: widget.style, maxLines: 1),
-          SizedBox(width: widget.style.fontSize! * 3 * TvTextScale.factorOf(context)),
-        ],
-      );
+    if (!widget.isFocused) {
+      return Text(widget.text, style: widget.style, maxLines: 1, overflow: TextOverflow.ellipsis);
     }
-    return Text(widget.text, style: widget.style, maxLines: 1, overflow: TextOverflow.ellipsis);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!_overflows(context, constraints.maxWidth)) {
+          return Text(widget.text, style: widget.style, maxLines: 1, overflow: TextOverflow.ellipsis);
+        }
+
+        final fontSize = widget.style.fontSize ?? 16.0;
+        return RepaintBoundary(
+          child: MarqueeList(
+            scrollDirection: Axis.horizontal,
+            scrollDuration: const Duration(seconds: 2),
+            children: [
+              Text(widget.text, style: widget.style, maxLines: 1),
+              SizedBox(width: fontSize * 3 * TvTextScale.factorOf(context)),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

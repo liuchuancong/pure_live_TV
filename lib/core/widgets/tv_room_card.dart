@@ -95,6 +95,73 @@ class _TvRoomCardState extends ConsumerState<TvRoomCard> {
     // never watches settings while a descendant is building.
     final String audience = _audienceText;
 
+    final Widget coverSection = Expanded(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24.sp),
+              color: tvTheme.cardColor,
+            ),
+            child: CachedNetworkImage(
+              imageUrl: widget.room.cover,
+              cacheManager: CustomImageCacheManager.instance,
+              cacheKey: coverCacheKey,
+              fit: widget.room.platform == Sites.iptvSite ? BoxFit.contain : widget.fit,
+              memCacheWidth: 440,
+              maxWidthDiskCache: 640,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+              placeholder: (context, url) => ColoredBox(color: tvTheme.cardColor),
+              errorWidget: (context, url, error) {
+                debugPrint(error.toString());
+                return AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true);
+              },
+            ),
+          ),
+          Positioned(
+            left: 12.sp,
+            top: 12.sp,
+            child: Wrap(
+              spacing: 8.sp,
+              runSpacing: 6.sp,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TvCoverChip(label: widget.room.platform.toUpperCase()),
+                if (widget.showFollowedMark && _followed)
+                  TvCoverChip(
+                    icon: Icons.favorite,
+                    iconColor: const Color(0xFFFF5C7A),
+                    label: i18n('followed'),
+                  ),
+              ],
+            ),
+          ),
+          if (widget.room.isRecord == true)
+            Positioned(
+              right: 12.sp,
+              top: 12.sp,
+              child: TvCoverChip(icon: Icons.videocam_rounded, label: i18n('ui_replay')),
+            ),
+          if (widget.room.isRecord == false &&
+              widget.room.liveStatus == LiveStatus.live &&
+              audience.isNotEmpty)
+            Positioned(
+              right: 12.sp,
+              bottom: 12.sp,
+              child: TvCoverChip(icon: Icons.whatshot_rounded, label: audience),
+            ),
+        ],
+      ),
+    );
+
+    final int? channelNumber =
+        widget.room.platform == Sites.iptvSite && widget.index != null ? widget.index! + 1 : null;
+    final Widget? cachedAvatar =
+        channelNumber == null ? TvCommonAvatar(avatarUrl: widget.room.avatar, fallbackName: widget.room.nick) : null;
+
     final List<DpadEffect> effects = [
       DpadScaleEffect(
         scale: 1.01,
@@ -102,17 +169,9 @@ class _TvRoomCardState extends ConsumerState<TvRoomCard> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
       ),
-      // Light palette: the 18px glow is a grey smear on white; crisp ring.
-      tvTheme.isLight
-          ? DpadGlowEffect(color: tvTheme.focusColor, opacity: 1, spreadRadius: 2.sp, blurRadius: 0)
-          : DpadGlowEffect(color: tvTheme.focusColor, opacity: 0.75, blurRadius: 18.sp, spreadRadius: 1.5.sp),
-      DpadCustomEffect((ctx, state, _) {
+      DpadCustomEffect((ctx, state, child) {
         final isFocused = state.focused;
         final bgColor = isFocused ? tvTheme.focusedCardColor : tvTheme.cardColor;
-        // Contrast with the card that is actually behind the text. The previous
-        // rule (`focused ? backgroundColor : primaryTextColor`) worked only while
-        // every focused card was white; on a light palette `backgroundColor` is
-        // near-white, so a focused card showed near-white text on white.
         final titleColor = isFocused ? tvTheme.onFocusedCard : tvTheme.primaryTextColor;
         final subtitleColor = isFocused ? tvTheme.onFocusedCardSecondary : tvTheme.secondaryTextColor;
 
@@ -122,202 +181,79 @@ class _TvRoomCardState extends ConsumerState<TvRoomCard> {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: borderRadius,
-            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.sp),
+            border: Border.all(color: isFocused ? tvTheme.focusColor : Colors.transparent, width: 2.5.sp),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Text boxes inside the card follow the app font setting, and so
-              // does the decision to run the info row in its compact form: a card
-              // whose labels are drawn 60% larger is effectively narrower, so the
-              // threshold moves with the text instead of the cell alone.
-              final bool compact = constraints.maxWidth < 190.sp;
-              // A playlist ships no per-channel avatar, so an IPTV card numbers
-              // its channel instead: a position is what a TV viewer reads as the
-              // channel identity, while the shared placeholder would repeat one
-              // dead grey circle across every card of the list.
-              final int? channelNumber = widget.room.platform == Sites.iptvSite && widget.index != null
-                  ? widget.index! + 1
-                  : null;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The cover takes the height the info row leaves. A fixed 16:9
-                  // box pinned it, so an enlarged app font pushed the labels out
-                  // of the cell instead: the artwork yields, the content does not.
-                  Expanded(
-                    child: Stack(
-                      // The cover must fill the box, not preserve its own aspect
-                      // ratio: a loose Stack hands the image a tight *height* and
-                      // a loose width, and RenderImage then keeps the ratio — so
-                      // once an enlarged font shortened this box, the artwork
-                      // narrowed as well and stopped reaching the card edge.
-                      fit: StackFit.expand,
-                      children: [
-                        Container(
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24.sp),
-                            color: tvTheme.cardColor,
-                          ),
-                          child: CachedNetworkImage(
-                            imageUrl: widget.room.cover,
-                            cacheManager: CustomImageCacheManager.instance,
-                            // Rolling the cache epoch (cache & data → refresh live thumbnails)
-                            // re-keys the covers, so the refresh is visible instead of
-                            // only freeing disk space.
-                            cacheKey: coverCacheKey,
-                            fit: widget.room.platform == Sites.iptvSite ? BoxFit.contain : widget.fit,
-                            // Decode covers at grid size and reuse the shared disk
-                            // cache so scrolling back does not download again.
-                            memCacheWidth: 640,
-                            placeholder: (context, url) => Container(
-                              color: tvTheme.cardColor,
-                              child: AppStatusView(type: AppStatusType.loading, title: "", subtitle: "", isMini: true),
-                            ),
-                            errorWidget: (context, url, error) {
-                              debugPrint(error.toString());
-                              return AppStatusView(type: AppStatusType.error, title: "", subtitle: "", isMini: true);
-                            },
-                          ),
-                        ),
-
-                        // The corner badges live on the cover: the platform
-                        // badge anchors the top-left corner, the followed
-                        // marker sits beside it. A Wrap, not a Row, so a long
-                        // platform name next to the marker folds to a second
-                        // line instead of painting past the card edge.
-                        //
-                        // Compact translucent chips, the same cover language
-                        // VideoCard uses — the TvButton mini pill swallowed a
-                        // cover at this cell size.
-                        Positioned(
-                          left: 12.sp,
-                          top: 12.sp,
-                          child: Wrap(
-                            spacing: 8.sp,
-                            runSpacing: 6.sp,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              TvCoverChip(label: widget.room.platform.toUpperCase()),
-                              if (widget.showFollowedMark && _followed)
-                                TvCoverChip(
-                                  icon: Icons.favorite,
-                                  iconColor: const Color(0xFFFF5C7A),
-                                  label: i18n('followed'),
-                                ),
-                            ],
-                          ),
-                        ),
-
-                        if (widget.room.isRecord == true)
-                          Positioned(
-                            right: 12.sp,
-                            top: 12.sp,
-                            child: TvCoverChip(icon: Icons.videocam_rounded, label: i18n('ui_replay')),
-                          ),
-                        if (widget.room.isRecord == false &&
-                            widget.room.liveStatus == LiveStatus.live &&
-                            audience.isNotEmpty)
-                          Positioned(
-                            right: 12.sp,
-                            bottom: 12.sp,
-                            child: TvCoverChip(icon: Icons.whatshot_rounded, label: audience),
-                          ),
-                      ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              child,
+              Padding(
+                padding: EdgeInsets.only(left: 6.sp, top: 6.sp, right: 0.sp, bottom: 6.sp),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 56.sp,
+                      child: Center(
+                        child: cachedAvatar ?? NumberLeading(channelNumber!, size: 28.sp, color: titleColor),
+                      ),
                     ),
-                  ),
-                  // The info row is sized by its own two lines rather than by
-                  // whatever the cover leaves: the cover above already flexes, so
-                  // the labels always get the room their font scale asks for.
-                  // Only the vertical spacing follows the font: height is what
-                  // the taller labels need, while width is contested by the
-                  // leading, which gives way to the title instead.
-                  Padding(
-                    padding: EdgeInsets.only(left: 6.sp, top: 6.sp, right: 0.sp, bottom: 6.sp),
-                    child: Row(
-                      children: [
-                        // The leading keeps the avatar's footprint either way,
-                        // so titles stay aligned in a grid that mixes platforms.
-                        SizedBox(
-                          width: 56.sp,
-                          child: Center(
-                            child: channelNumber == null
-                                ? TvCommonAvatar(avatarUrl: widget.room.avatar, fallbackName: widget.room.nick)
-                                : NumberLeading(channelNumber, size: 28.sp, color: titleColor),
+                    SizedBox(width: 8.sp),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TvMarqueeText(
+                            text: widget.room.title,
+                            isFocused: isFocused,
+                            style: AppTextStyles.t18
+                                .copyWith(fontWeight: FontWeight.w700)
+                                .copyWith(color: titleColor),
                           ),
-                        ),
-                        SizedBox(width: 8.sp),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Dense cells are short, so compact runs one
-                              // step smaller on both lines. Both lines are a
-                              // single line tall — [TvMarqueeText] sizes its own
-                              // box from the font it is drawn at — so the column
-                              // is exactly as tall as the text scale needs and
-                              // neither line can be squeezed.
-                              TvMarqueeText(
-                                text: widget.room.title,
-                                isFocused: isFocused,
-                                style: AppTextStyles.t18
-                                    .copyWith(fontWeight: FontWeight.w700)
-                                    .copyWith(color: titleColor),
-                              ),
-                              SizedBox(height: compact ? 2.sp : 4.sp),
-                              Text(
-                                widget.room.nick,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.t16
-                                    .copyWith(fontWeight: FontWeight.w700)
-                                    .copyWith(color: subtitleColor),
-                              ),
-                            ],
+                          SizedBox(height: 3.sp),
+                          Text(
+                            widget.room.nick,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.t16
+                                .copyWith(fontWeight: FontWeight.w700)
+                                .copyWith(color: subtitleColor),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       }),
     ];
 
-    return DpadFocusable(
-      autofocus: false,
-      effects: effects,
-      // `DpadFocusable` already reveals the focused card through
-      // `DpadScroll.ensureVisible` (padded, and it walks every scrollable
-      // ancestor). The extra `Scrollable.ensureVisible` here animated to a
-      // second, different offset and made the grid jitter while moving.
-      onSelect: () {
-        if (tvDialogLockedNow) return;
-        // The long press owns this press; its release must not open the room.
-        if (_longPressGate.swallowSelect()) return;
-        final onTap = widget.onTap;
-        if (onTap != null) {
-          onTap();
-          return;
-        }
-        _openLivePlay();
-      },
-      // Without a long-press action the hook stays null on purpose: with one, the
-      // d-pad layer holds select back until the key is released (and drops it
-      // entirely once the hold passes the threshold), so a card that has nothing to
-      // show on a hold would swallow the press instead of opening the room.
-      onLongSelect: widget.onLongPress == null
-          ? null
-          : () {
-              if (tvDialogLockedNow) return;
-              _longPressGate.markLongPress();
-              widget.onLongPress!.call();
-            },
-      child: const SizedBox(),
+    return RepaintBoundary(
+      child: DpadFocusable(
+        autofocus: false,
+        effects: effects,
+        onSelect: () {
+          if (tvDialogLockedNow) return;
+          if (_longPressGate.swallowSelect()) return;
+          final onTap = widget.onTap;
+          if (onTap != null) {
+            onTap();
+            return;
+          }
+          _openLivePlay();
+        },
+        onLongSelect: widget.onLongPress == null
+            ? null
+            : () {
+                if (tvDialogLockedNow) return;
+                _longPressGate.markLongPress();
+                widget.onLongPress!.call();
+              },
+        child: coverSection,
+      ),
     );
   }
 }

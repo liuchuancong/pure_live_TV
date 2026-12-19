@@ -56,17 +56,18 @@ class _AudioOnlySurfaceState extends State<AudioOnlySurface> with SingleTickerPr
         // gradient so the centre content keeps its contrast on any palette.
         ColoredBox(color: tvTheme.backgroundColor),
         if (hasAvatar)
-          Opacity(
-            opacity: 0.20,
-            child: ColorFiltered(
-              colorFilter: ColorFilter.mode(tvTheme.cardColor.withValues(alpha: 0.55), BlendMode.srcATop),
-              child: CachedNetworkImage(
-                imageUrl: avatar,
-                cacheManager: CustomImageCacheManager.instance,
-                memCacheWidth: 320,
-                fit: BoxFit.cover,
-                errorWidget: (_, _, _) => const SizedBox.shrink(),
-              ),
+          RepaintBoundary(
+            child: CachedNetworkImage(
+              imageUrl: avatar,
+              cacheManager: CustomImageCacheManager.instance,
+              memCacheWidth: 320,
+              maxWidthDiskCache: 320,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+              fit: BoxFit.cover,
+              color: tvTheme.backgroundColor.withValues(alpha: 0.80),
+              colorBlendMode: BlendMode.srcOver,
+              errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         DecoratedBox(

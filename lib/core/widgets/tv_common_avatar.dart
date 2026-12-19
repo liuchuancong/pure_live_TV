@@ -48,7 +48,10 @@ class TvCommonAvatar extends StatelessWidget {
           // Avatars render in a small circle; share the app image cache and decode
           // at display size.
           cacheManager: CustomImageCacheManager.instance,
-          memCacheWidth: 160,
+          memCacheWidth: 128,
+          maxWidthDiskCache: 160,
+          fadeInDuration: Duration.zero,
+          fadeOutDuration: Duration.zero,
           fit: BoxFit.cover,
           placeholder: (_, _) => Container(color: tvTheme.secondaryTextColor.withValues(alpha: 0.15)),
           errorWidget: (_, _, _) => fallback(),

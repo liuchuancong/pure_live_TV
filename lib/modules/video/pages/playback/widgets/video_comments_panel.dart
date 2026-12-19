@@ -321,6 +321,10 @@ class _CommentTile extends StatelessWidget {
                   imageUrl: comment.face,
                   width: 32.ts(context),
                   height: 32.ts(context),
+                  memCacheWidth: 96,
+                  maxWidthDiskCache: 128,
+                  fadeInDuration: Duration.zero,
+                  fadeOutDuration: Duration.zero,
                   fit: BoxFit.cover,
                   errorWidget: (context, url, error) =>
                       Icon(Icons.person_rounded, size: 32.ts(context), color: Colors.white54),

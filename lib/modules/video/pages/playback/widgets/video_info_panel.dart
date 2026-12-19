@@ -240,6 +240,10 @@ class _VideoInfoPanelState extends State<VideoInfoPanel> {
                               imageUrl: archive.upFace,
                               width: 40.ts(context),
                               height: 40.ts(context),
+                              memCacheWidth: 128,
+                              maxWidthDiskCache: 128,
+                              fadeInDuration: Duration.zero,
+                              fadeOutDuration: Duration.zero,
                               fit: BoxFit.cover,
                               errorWidget: (context, url, error) =>
                                   Icon(Icons.person_rounded, size: 40.ts(context), color: Colors.white54),

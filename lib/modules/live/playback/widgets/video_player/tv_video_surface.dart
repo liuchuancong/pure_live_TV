@@ -97,6 +97,21 @@ class _TvVideoSurfaceState extends ConsumerState<TvVideoSurface> {
   LivePlayerFacade? get _playerManagerOrNull =>
       GlobalPlayerService.instance.initialized ? GlobalPlayerService.instance.livePlayer : null;
 
+  LivePlayerFacade? _audioOnlyStreamManager;
+  Stream<bool>? _audioOnlyStream;
+
+  Stream<bool> _audioOnlyStreamFor(LivePlayerFacade manager) {
+    if (!identical(_audioOnlyStreamManager, manager) || _audioOnlyStream == null) {
+      _audioOnlyStreamManager = manager;
+      _audioOnlyStream = Rx.combineLatest2<bool, bool, bool>(
+        manager.onAudioOnlyChanged,
+        manager.onDummyVideoChanged,
+        (audioOnly, dummy) => audioOnly || dummy,
+      );
+    }
+    return _audioOnlyStream!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(livePlayControllerProvider(widget.args));
@@ -160,11 +175,7 @@ class _TvVideoSurfaceState extends ConsumerState<TvVideoSurface> {
     final Widget videoLayer = manager == null
         ? video
         : StreamBuilder<bool>(
-            stream: Rx.combineLatest2<bool, bool, bool>(
-              manager.onAudioOnlyChanged,
-              manager.onDummyVideoChanged,
-              (audioOnly, dummy) => audioOnly || dummy,
-            ),
+            stream: _audioOnlyStreamFor(manager),
             initialData: manager.isAudioOnly || manager.isDummyVideo,
             builder: (context, snapshot) {
               final bool audioOnly = snapshot.data ?? false;

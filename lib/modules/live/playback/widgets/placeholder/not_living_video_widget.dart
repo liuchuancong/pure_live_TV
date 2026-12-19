@@ -252,6 +252,10 @@ class _OfflineBadge extends StatelessWidget {
                     : CachedNetworkImage(
                         imageUrl: avatar,
                         fit: BoxFit.cover,
+                        memCacheWidth: 192,
+                        maxWidthDiskCache: 256,
+                        fadeInDuration: Duration.zero,
+                        fadeOutDuration: Duration.zero,
                         errorWidget: (context, _, _) => ColoredBox(
                           color: tvTheme.cardColor,
                           child: Icon(

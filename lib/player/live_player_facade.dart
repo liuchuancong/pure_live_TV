@@ -34,7 +34,11 @@ final class LivePlayerFacade {
   /// Creates the facade.
   LivePlayerFacade(PlayerKernel kernel, {required PlayerEngine defaultEngine, this._onPreferredEngineChanged})
     : preferredEngine = defaultEngine {
-    _controller = LivePlaybackController(kernel, onEngineFallbackSources: _refreshEngineFallbackSources);
+    _controller = LivePlaybackController(
+      kernel,
+      onRecoverySources: _refreshRecoverySources,
+      onEngineFallbackSources: _refreshEngineFallbackSources,
+    );
 
     // The app lifecycle is the source of truth the handle's lifecycle
     // state machine was always meant to consume: backgrounding auto-pauses
@@ -64,6 +68,11 @@ final class LivePlayerFacade {
   /// lines the request already carries. The sweep restarts from line 0
   /// with the refreshed URLs.
   Future<List<String>> Function(String nextEngine)? onEngineFallbackUrls;
+
+  /// Called before a stall/error recovery attempt (or manual retry) re-opens
+  /// the current room, so short-lived signed URLs (e.g. Huya) are refreshed
+  /// instead of replaying an expired link.
+  Future<List<String>> Function()? onRecoveryUrls;
 
   /// When a leased source's URL stops working (Douyu's anonymous original
   /// quality carries `expire=300`), for the renewal that happens underneath the
@@ -314,6 +323,25 @@ final class LivePlayerFacade {
     final legacyHevc = urls.any((url) => FlvLegacyHevcRelay.appliesTo(url, hostSuffixes: _legacyHevcFlvHosts));
 
     return legacyHevc ? BackendIds.mediaKit : preferred;
+  }
+
+  Future<List<PlayerSource>> _refreshRecoverySources(List<PlayerSource> currentSources) async {
+    final resolver = onRecoveryUrls;
+
+    if (resolver == null) {
+      return const <PlayerSource>[];
+    }
+
+    final urls = (await resolver()).where((value) => value.trim().isNotEmpty).toList(growable: false);
+
+    if (urls.isEmpty) {
+      return const <PlayerSource>[];
+    }
+
+    final backend = _controller.handle?.backendId ?? _backendIdOf(preferredEngine);
+    await _closeSourceRelays();
+
+    return _interceptSources(LiveSourceRequest.fromUrls(urls, headers: _lastHeaders).sources, backend: backend);
   }
 
   Future<List<PlayerSource>> _refreshEngineFallbackSources(String nextEngine, List<PlayerSource> currentSources) async {
@@ -705,9 +733,37 @@ final class LivePlayerFacade {
     _bindCurrentHandle();
   }
 
-  /// Replays the current source.
+  /// Replays the current source, refreshing expired signed URLs first when a
+  /// recovery resolver is bound.
   Future<void> retry() async {
     if (_disposed) return;
+
+    final resolver = onRecoveryUrls;
+    final lastRequest = _lastRequest;
+
+    if (resolver != null && lastRequest != null) {
+      try {
+        final fresh = (await resolver()).where((value) => value.trim().isNotEmpty).toList(growable: false);
+
+        if (fresh.isNotEmpty && !_disposed) {
+          final backend = _controller.handle?.backendId ?? _backendIdOf(preferredEngine);
+          await _closeSourceRelays();
+
+          final request = LiveSourceRequest(
+            sources: await _interceptSources(
+              LiveSourceRequest.fromUrls(fresh, headers: _lastHeaders, title: lastRequest.title).sources,
+              backend: backend,
+            ),
+            title: lastRequest.title,
+          );
+
+          await playRequest(request, preferredBackend: backend);
+          return;
+        }
+      } catch (_) {
+        // Fall through to replaying the existing request on the controller.
+      }
+    }
 
     await _controller.retry();
     _bindCurrentHandle();
@@ -851,12 +907,12 @@ final class LivePlayerFacade {
   }
 
   /// Plays a previously built request as-is.
-  Future<void> playRequest(LiveSourceRequest request) async {
+  Future<void> playRequest(LiveSourceRequest request, {String? preferredBackend}) async {
     if (_disposed) return;
 
     _lastRequest = request;
 
-    await _controller.play(request, preferredBackend: _backendIdOf(preferredEngine));
+    await _controller.play(request, preferredBackend: preferredBackend ?? _backendIdOf(preferredEngine));
 
     _bindCurrentHandle();
 
