@@ -108,7 +108,7 @@ class _VideoControllerPanelState extends ConsumerState<VideoControllerPanel> {
   }
 
   void _onDirection(TraversalDirection direction, LivePlayState state) {
-    final int barCount = _barActions(state).length;
+    final int barCount = _barActions(state, watch: false).length;
     final int optionCount = _optionsWithClose(state).length;
     if (barCount == 0) return;
 
@@ -296,13 +296,20 @@ class _VideoControllerPanelState extends ConsumerState<VideoControllerPanel> {
   ///
   /// background settings was dropped — it is a settings-page concern, and the bar had grown
   /// to fourteen buttons, so related items drifted apart.
-  List<_PanelAction> _barActions(LivePlayState state) {
+  List<_PanelAction> _barActions(LivePlayState state, {bool watch = true}) {
     final controller = ref.read(livePlayControllerProvider(widget.args).notifier);
-    final danmakuSettings = ref.watch(danmakuSettingsControllerProvider);
+    final danmakuSettings = watch
+        ? ref.watch(danmakuSettingsControllerProvider)
+        : ref.read(danmakuSettingsControllerProvider);
     final danmakuNotifier = ref.read(danmakuSettingsControllerProvider.notifier);
-    final playerSettings = ref.watch(playerSettingsControllerProvider);
+    final playerSettings = watch
+        ? ref.watch(playerSettingsControllerProvider)
+        : ref.read(playerSettingsControllerProvider);
     final playerNotifier = ref.read(playerSettingsControllerProvider.notifier);
-    final favoriteRooms = ref.watch(favoriteRoomControllerProvider).favoriteRooms;
+    final favoriteRooms = (watch
+            ? ref.watch(favoriteRoomControllerProvider)
+            : ref.read(favoriteRoomControllerProvider))
+        .favoriteRooms;
     final room = state.room;
     final bool playing = state.playerState.playing || state.playerState.buffering;
     final bool isFavorite = room != null && favoriteRooms.any((item) => item.hasSameIdentity(room));

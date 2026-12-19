@@ -33,27 +33,22 @@ class WallpaperTile extends StatelessWidget {
     final theme = context.tvTheme;
     final radius = BorderRadius.circular(12.ts(context));
 
-    return DpadFocusable(
-      onSelect: onSelect,
-      onFocusChange: (focused) {
-        if (focused) onFocus?.call();
-      },
-      effects: <DpadEffect>[
-        DpadScaleEffect(scale: 1.04, duration: const Duration(milliseconds: 120), curve: Curves.easeOutCubic),
-        DpadGlowEffect(
-          color: theme.focusColor,
-          blurRadius: 16,
-          borderRadius: radius,
-          duration: const Duration(milliseconds: 120),
-        ),
-        DpadBorderEffect(
-          color: theme.focusColor,
-          width: 3,
-          borderRadius: radius,
-          duration: const Duration(milliseconds: 120),
-        ),
-      ],
-      child: ClipRRect(
+    return RepaintBoundary(
+      child: DpadFocusable(
+        onSelect: onSelect,
+        onFocusChange: (focused) {
+          if (focused) onFocus?.call();
+        },
+        effects: <DpadEffect>[
+          DpadScaleEffect(scale: 1.04, duration: const Duration(milliseconds: 120), curve: Curves.easeOutCubic),
+          DpadBorderEffect(
+            color: theme.focusColor,
+            width: 3,
+            borderRadius: radius,
+            duration: const Duration(milliseconds: 120),
+          ),
+        ],
+        child: ClipRRect(
         borderRadius: radius,
         child: Stack(
           fit: StackFit.expand,
@@ -79,6 +74,7 @@ class WallpaperTile extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

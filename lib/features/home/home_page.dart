@@ -358,8 +358,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         openingFocus: isLiveMode ? _nodeFor(currentIndex) : null,
         child: Row(
           children: [
-            DpadRegion(
-              child: AnimatedContainer(
+            RepaintBoundary(
+              child: DpadRegion(
+                child: AnimatedContainer(
                 // Named for the tests that pin the rail's width to the font
                 // setting: the sidebar is not otherwise identifiable from outside.
                 key: const Key('home-sidebar'),
@@ -434,6 +435,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ],
                   ),
                 ),
+              ),
               ),
             ),
             Expanded(

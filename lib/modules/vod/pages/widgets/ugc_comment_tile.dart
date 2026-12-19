@@ -40,6 +40,10 @@ class UgcCommentTile extends StatelessWidget {
                     imageUrl: comment.face,
                     width: 52.ts(context),
                     height: 52.ts(context),
+                    memCacheWidth: 128,
+                    maxWidthDiskCache: 128,
+                    fadeInDuration: Duration.zero,
+                    fadeOutDuration: Duration.zero,
                     fit: BoxFit.cover,
                     errorWidget: (_, _, _) =>
                         Icon(Icons.person_rounded, size: 52.ts(context), color: tvTheme.secondaryTextColor),

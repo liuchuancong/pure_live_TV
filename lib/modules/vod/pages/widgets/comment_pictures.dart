@@ -43,6 +43,10 @@ class CommentPicturesRow extends StatelessWidget {
                 ),
                 child: CachedNetworkImage(
                   imageUrl: url,
+                  memCacheWidth: 256,
+                  maxWidthDiskCache: 384,
+                  fadeInDuration: Duration.zero,
+                  fadeOutDuration: Duration.zero,
                   fit: BoxFit.cover,
                   errorWidget: (context, url, error) =>
                       Icon(Icons.broken_image_outlined, size: side * 0.5, color: tvTheme.secondaryTextColor),
@@ -109,6 +113,10 @@ class _CommentImageViewerState extends State<_CommentImageViewer> {
                   child: Center(
                     child: CachedNetworkImage(
                       imageUrl: widget.urls[_index],
+                      memCacheWidth: 1280,
+                      maxWidthDiskCache: 1280,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
                       fit: BoxFit.contain,
                       errorWidget: (context, url, error) => Icon(
                         Icons.broken_image_outlined,

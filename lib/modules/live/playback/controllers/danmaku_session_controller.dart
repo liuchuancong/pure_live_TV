@@ -148,15 +148,8 @@ class DanmakuSessionController extends _$DanmakuSessionController {
     if (danmakuSettings.enableDanmakuDisplay && !danmakuSettings.hideDanmaku) {
       state.barrageController.send(_toBarrageItem(message));
     }
-
-    // Keep the list view bounded in a single pass (no copy-then-trim).
-    const maxListedMessages = 200;
-
-    final messages = state.messages.length >= maxListedMessages
-        ? <LiveMessage>[...state.messages.sublist(state.messages.length - maxListedMessages + 1), message]
-        : <LiveMessage>[...state.messages, message];
-
-    state = state.copyWith(messages: messages);
+    // DanmakuListView is not mounted on TV; skipping the 200-item list copy and
+    // Riverpod state emission avoids per-message GC churn in busy rooms.
   }
 
   /// Keyword shielding.

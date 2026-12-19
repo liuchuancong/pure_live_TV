@@ -18,8 +18,8 @@ class App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
 
-    // Keep background & remote sync alive for the whole session
-    ref.watch(backgroundControllerProvider);
+    // Keep background controller alive without rebuilding MaterialApp on config tweaks.
+    ref.listen(backgroundControllerProvider, (_, __) {});
 
     final currentTvTheme = ref.watch(tvThemeControllerProvider);
     final themeSettings = ref.watch(themeSettingsControllerProvider);
@@ -85,7 +85,7 @@ class App extends ConsumerWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        const TvAppBackground(),
+                        const RepaintBoundary(child: TvAppBackground()),
                         withDpad,
                         const GlobalRoomPushOverlay(),
                         // Blocks the app with the launch unlock screen while a

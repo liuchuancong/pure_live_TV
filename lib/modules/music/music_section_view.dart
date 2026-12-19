@@ -76,7 +76,13 @@ class _MusicSectionViewState extends ConsumerState<MusicSectionView> {
         Expanded(
           // Offstage group members keep their state: the dynamic page's grid
           // and the ranking page's rows survive a tab hop untouched.
-          child: IndexedStack(index: group.indexOf(widget.section), children: [for (final s in group) _childFor(s)]),
+          child: IndexedStack(
+            index: group.indexOf(widget.section),
+            children: [
+              for (final s in group)
+                TvLazyWrapper(isCurrent: s == widget.section, child: _childFor(s)),
+            ],
+          ),
         ),
       ];
     } else {

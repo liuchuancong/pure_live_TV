@@ -778,6 +778,14 @@ class LivePlayController extends _$LivePlayController {
       }
     };
 
+    manager.onRecoveryUrls = () async {
+      try {
+        return await _repository.fetchPlayUrlsForRecovery(detail, quality);
+      } catch (_) {
+        return const <String>[];
+      }
+    };
+
     _bindLeaseRenewal(detail, quality);
 
     try {

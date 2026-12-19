@@ -20,7 +20,10 @@ class _TvLazyWrapperState extends State<TvLazyWrapper> {
     }
 
     if (_hasBeenLoaded) {
-      return widget.child;
+      return TickerMode(
+        enabled: widget.isCurrent,
+        child: ExcludeFocus(excluding: !widget.isCurrent, child: widget.child),
+      );
     }
 
     return const SizedBox.shrink();

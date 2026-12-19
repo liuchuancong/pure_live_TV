@@ -224,7 +224,6 @@ class _TvTabBarState extends State<TvTabBar> {
               child: ListView.builder(
                 clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
-                shrinkWrap: true,
                 physics: const ClampingScrollPhysics(),
                 // Vertical padding gives the focus glow room to render without
                 // being clipped by the container bounds.

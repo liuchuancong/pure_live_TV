@@ -160,7 +160,7 @@ class _BasePagedTvViewState<T> extends ConsumerState<BasePagedTvView<T>> {
           child: VirtualGridView(
             controller: _core.scrollController,
             gridDelegate: widget.gridDelegate,
-            cacheExtent: 100.ts(context),
+            cacheExtent: 420.ts(context),
             padding: EdgeInsets.all(16.ts(context)),
             physics: const ClampingScrollPhysics(),
             itemCount: state.items.length,

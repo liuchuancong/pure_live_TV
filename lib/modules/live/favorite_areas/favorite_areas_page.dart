@@ -13,18 +13,20 @@ class FavoriteAreasPage extends ConsumerStatefulWidget {
 }
 
 class _FavoriteAreasPageState extends ConsumerState<FavoriteAreasPage> {
+  late final PagingParam<LiveArea> _pagingParam = PagingParam<LiveArea>(
+    mode: PagingMode.localReactive,
+    pageSize: 12,
+    keepAlive: false,
+    fetchAll: () async {
+      return ref.read(favoriteAreasProvider).areas;
+    },
+    localRefresh: () async {},
+  );
+
   @override
   Widget build(BuildContext context) {
     final areasState = ref.watch(favoriteAreasProvider);
-    final currentParam = PagingParam<LiveArea>(
-      mode: PagingMode.localReactive,
-      pageSize: 12,
-      keepAlive: false,
-      fetchAll: () async {
-        return ref.read(favoriteAreasProvider).areas;
-      },
-      localRefresh: () async {},
-    );
+    final currentParam = _pagingParam;
 
     final availableSitesList = Sites().availableSites(containsAll: true);
     final List<TvTabItemData> siteTabs = availableSitesList.map(TvTabItemData.site).toList();
