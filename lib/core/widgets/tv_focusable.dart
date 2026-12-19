@@ -2,7 +2,7 @@ import 'package:dpad/dpad.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:pure_live/core/theme/tv_theme_x.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:pure_live/core/widgets/tv_focus_style.dart';
 import 'package:pure_live/core/utils/dpad_long_press_gate.dart';
 import 'package:pure_live/core/dialog/tv_dialog_lock_provider.dart';
 
@@ -71,27 +71,25 @@ class _TvFocusableState extends State<TvFocusable> {
       // walks every scrollable ancestor and keeps `scrollPadding` around the
       // item for its focus glow. Calling `Scrollable.ensureVisible` as well
       // animated to a second, slightly different offset.
-      builder: (context, state, _) {
+      builder: (context, state, child) {
         final isFocused = state.focused;
-        final content = widget.builder != null
-            ? widget.builder!(context, isFocused, widget.child)
-            : (widget.child ?? const SizedBox.shrink());
-        return content
-            .animate(target: isFocused ? 1 : 0, onPlay: (controller) => controller.stop())
-            .scale(begin: const Offset(1, 1), end: const Offset(1, 1.05), duration: 120.ms, curve: Curves.easeOutCubic)
-            .boxShadow(
-              begin: const BoxShadow(color: Colors.transparent),
-              // Same rule as [TvFocusStyle]: a 24-blur halo smears on a light
-              // palette, so focus there is a crisp accent edge instead.
-              end: BoxShadow(
-                blurRadius: activeTheme.isLight ? 0 : 24,
-                spreadRadius: 1,
-                color: activeTheme.focusColor.withValues(alpha: activeTheme.isLight ? 1.0 : 0.4),
-              ),
-              borderRadius: BorderRadius.circular(20.sp),
-            );
+        final content = widget.builder != null ? widget.builder!(context, isFocused, child) : child;
+        final radius = BorderRadius.circular(20.sp);
+        return AnimatedScale(
+          scale: isFocused ? 1.05 : 1.0,
+          duration: TvFocusStyle.focusDuration(isFocused),
+          curve: TvFocusStyle.curve,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: isFocused ? Border.all(color: activeTheme.focusColor, width: 2.5.sp) : null,
+            ),
+            child: content,
+          ),
+        );
       },
-      child: const SizedBox.shrink(),
+      child: widget.child ?? const SizedBox.shrink(),
     );
   }
 }
